@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>RoliWatch — Limited Market Tracker</title>
+<style>
+:root{--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#263852;--text:#eef4ff;--muted:#9aacc5;--green:#41d69a;--red:#ff7185;--blue:#78a9ff;--gold:#f6c86a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172944 0,#0b1220 55%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:960px;margin:auto;padding:20px 15px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#78a9ff,#9a75ff);display:grid;place-items:center;font-size:22px;font-weight:900;color:#08111f}
+h1{font-size:23px;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:2px}
+button{border:0;border-radius:12px;padding:11px 14px;background:#315b9b;color:white;font-weight:700;cursor:pointer}button.secondary{background:var(--panel2);border:1px solid var(--line)}button.danger{background:#512838}button:active{transform:scale(.98)}
+.banner{background:#182b42;border:1px solid #294461;color:#c6d9f2;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.45;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}.stat,.card{background:linear-gradient(160deg,#17263b,#111b2b);border:1px solid var(--line);border-radius:17px;padding:15px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:5px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px}.sectionhead h2{font-size:17px;margin:0}
+.items{display:grid;gap:11px}.item{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.itemtop{display:flex;justify-content:space-between;gap:10px}.itemname{font-weight:800;font-size:16px}.pill{font-size:11px;border-radius:99px;padding:4px 8px;background:#263b57;color:#cfe0fa;white-space:nowrap}.numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0}.num{background:#0d1726;border-radius:10px;padding:9px}.num small{display:block;color:var(--muted);font-size:11px}.num b{font-size:15px}.meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.actions button{padding:8px 11px;font-size:12px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-size:12px;color:var(--muted)}input,select{width:100%;background:#0c1726;border:1px solid #30445f;border-radius:10px;color:var(--text);padding:11px;font:inherit}input:focus,select:focus{outline:2px solid #588ce0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px}.hint{font-size:12px;color:var(--muted);line-height:1.5}.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:15px}
+.history{display:grid;gap:8px}.event{display:flex;justify-content:space-between;gap:10px;background:#0e1928;border-radius:10px;padding:10px;font-size:12px}.up{color:var(--green)}.down{color:var(--red)}
+footer{color:var(--muted);font-size:11px;margin-top:22px;line-height:1.5}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}.numbers{grid-template-columns:repeat(3,1fr)}.top{align-items:flex-start}h1{font-size:20px}form{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="logo">R</div><div><h1>RoliWatch</h1><div class="sub">Roblox Limited market tracker</div></div></div>
+ <button id="notifyBtn" class="secondary">Enable alerts</button>
+</header>
+<div class="banner"><b>Prototype mode:</b> Add or update prices manually from Rolimon's. This version saves data on this device and can show browser notifications while the page is open. It does not fetch Rolimon's automatically or send alerts while fully closed.</div>
+<div class="stats">
+ <div class="stat"><small>Watchlist items</small><strong id="count">0</strong></div>
+ <div class="stat"><small>Tracked value</small><strong id="total">0</strong></div>
+ <div class="stat"><small>Recent changes</small><strong id="changes">0</strong></div>
+</div>
+<div class="sectionhead"><h2>Your watchlist</h2><button id="addToggle">＋ Add item</button></div>
+<div id="items" class="items"></div>
+<div id="addPanel" class="panel" style="display:none;margin-top:12px">
+ <h2 style="font-size:16px;margin:0 0 12px">Add an item</h2>
+ <form id="addForm">
+  <div class="field full"><label>Item name</label><input id="name" placeholder="e.g. Purple Trance" required></div>
+  <div class="field"><label>RAP (Robux)</label><input id="rap" type="number" min="0" placeholder="27671"></div>
+  <div class="field"><label>Value (Robux, optional)</label><input id="value" type="number" min="0" placeholder="Leave blank if unassigned"></div>
+  <div class="field"><label>Best price (Robux)</label><input id="best" type="number" min="0" placeholder="27998"></div>
+  <div class="field"><label>Daily sales</label><input id="sales" type="number" min="0" step="0.01" placeholder="0"></div>
+  <div class="field"><label>Demand</label><select id="demand"><option>Unknown</option><option>Terrible</option><option>Low</option><option>Normal</option><option>High</option><option>Amazing</option></select></div>
+  <div class="field"><label>Trend</label><select id="trend"><option>Not assigned</option><option>Lowering</option><option>Unstable</option><option>Stable</option><option>Raising</option><option>Fluctuating</option></select></div>
+  <div class="field full"><button type="submit">Save to watchlist</button></div>
+ </form>
+</div>
+<div class="sectionhead"><h2>Market update history</h2><button class="secondary" id="exportBtn">Export CSV</button></div>
+<div class="panel"><div id="history" class="history"><div class="empty">No changes recorded yet. Update an item to start tracking its history.</div></div></div>
+<div class="sectionhead"><h2>How alerts work</h2></div>
+<div class="panel hint">When you save a new RAP, value or best price, RoliWatch compares it with the previous reading. If something changes, it records the change and can send a browser notification if you have granted permission. For alerts when the browser is closed, the site would need secure hosting plus a push-notification server.</div>
+<footer>RoliWatch is an independent personal tracker and is not affiliated with Roblox or Rolimon's. Figures are entered by you and are not live-verified. Market values can change and are not guaranteed resale prices. Your watchlist is stored in this browser's local storage.</footer>
+</div>
+<script>
+const KEY='roliwatch-v1';
+const seed=[
+ {id:1,name:'Ice Fire Ram Skull Helm',rap:24993,value:26000,best:27450,sales:10.60,demand:'High',trend:'Stable'},
+ {id:2,name:'Purple Trance',rap:27671,value:null,best:27998,sales:0,demand:'Unknown',trend:'Not assigned'}
+];
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{items:seed,history:[],next:3};
+const fmt=n=>n==null||n===''?'—':Number(n).toLocaleString('en-US');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+function notify(title,body){
+ if('Notification' in window && Notification.permission==='granted'){
+  try{new Notification(title,{body,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%2378a9ff"/><text x="50" y="68" text-anchor="middle" font-size="65" fill="white">R</text></svg>'})}catch(e){}
+ }
+}
+function render(){
+ document.getElementById('count').textContent=state.items.length;
+ document.getElementById('total').textContent=fmt(state.items.reduce((s,x)=>s+(Number(x.value)||0),0));
+ document.getElementById('changes').textContent=state.history.length;
+ const root=document.getElementById('items');
+ if(!state.items.length){root.innerHTML='<div class="empty">Your watchlist is empty. Add an item to begin.</div>'}
+ else root.innerHTML=state.items.map(x=>`<article class="item">
+ <div class="itemtop"><div class="itemname">${esc(x.name)}</div><span class="pill">${esc(x.trend||'Unknown')}</span></div>
+ <div class="numbers">
+  <div class="num"><small>RAP</small><b>${fmt(x.rap)}</b></div>
+  <div class="num"><small>Value</small><b>${fmt(x.value)}</b></div>
+  <div class="num"><small>Best price</small><b>${fmt(x.best)}</b></div>
+ </div>
+ <div class="meta"><span>Demand: ${esc(x.demand||'Unknown')}</span><span>Daily sales: ${fmt(x.sales)}</span></div>
+ <div class="actions"><button class="secondary" onclick="editItem(${x.id})">Update market data</button><button class="secondary" onclick="removeItem(${x.id})">Remove</button></div>
+ </article>`).join('');
+ const h=document.getElementById('history');
+ h.innerHTML=state.history.length?state.history.slice(0,20).map(e=>`<div class="event"><span><b>${esc(e.name)}</b><br>${esc(e.field)}: ${fmt(e.old)} → ${fmt(e.now)}</span><span class="${Number(e.now)>Number(e.old)?'up':'down'}">${new Date(e.at).toLocaleString()}</span></div>`).join(''):'<div class="empty">No changes recorded yet.</div>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function editItem(id){
+ const x=state.items.find(i=>i.id===id); if(!x)return;
+ const rap=prompt('New RAP for '+x.name, x.rap??''); if(rap===null)return;
+ const value=prompt('New value (leave blank if unassigned)',x.value??''); if(value===null)return;
+ const best=prompt('New best price',x.best??''); if(best===null)return;
+ const sales=prompt('New average daily sales',x.sales??''); if(sales===null)return;
+ const demand=prompt('Demand (Terrible, Low, Normal, High, Amazing, Unknown)',x.demand||'Unknown'); if(demand===null)return;
+ const trend=prompt('Trend (Lowering, Unstable, Stable, Raising, Fluctuating)',x.trend||'Not assigned'); if(trend===null)return;
+ const updates={rap:num(rap),value:num(value),best:num(best),sales:num(sales),demand,trend};let changes=[];
+ for(const [field,now] of Object.entries(updates)){const old=x[field];if(now!==old && !(now==null&&old==null)){state.history.unshift({name:x.name,field:field.toUpperCase(),old,now,at:Date.now()});changes.push(`${field}: ${fmt(old)} → ${fmt(now)}`);x[field]=now}}
+ save();render();if(changes.length)notify('RoliWatch: market changed',x.name+' — '+changes.join('; '));
+}
+function num(v){if(v===''||v==null)return null;const n=Number(v);return Number.isFinite(n)?n:null}
+function removeItem(id){if(!confirm('Remove this item from your watchlist?'))return;state.items=state.items.filter(x=>x.id!==id);save();render()}
+document.getElementById('addToggle').onclick=()=>{const p=document.getElementById('addPanel');p.style.display=p.style.display==='none'?'block':'none'};
+document.getElementById('addForm').onsubmit=e=>{
+ e.preventDefault();const g=id=>document.getElementById(id).value;
+ state.items.push({id:state.next++,name:g('name').trim(),rap:num(g('rap')),value:num(g('value')),best:num(g('best')),sales:num(g('sales')),demand:g('demand'),trend:g('trend')});
+ save();render();e.target.reset();document.getElementById('addPanel').style.display='none';
+};
+document.getElementById('notifyBtn').onclick=async()=>{
+ if(!('Notification' in window)){alert('This browser does not support notifications.');return}
+ const p=await Notification.requestPermission();
+ alert(p==='granted'?'Alerts enabled. Notifications can appear while RoliWatch is open.':'Notifications were not enabled. You can change this in your browser site settings.');
+};
+document.getElementById('exportBtn').onclick=()=>{
+ const rows=[['Name','RAP','Value','Best Price','Daily Sales','Demand','Trend'],...state.items.map(x=>[x.name,x.rap,x.value,x.best,x.sales,x.demand,x.trend])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='roliwatch-watchlist.csv';a.click();URL.revokeObjectURL(a.href);
+};
+render();
+</script>
+</body></html>
